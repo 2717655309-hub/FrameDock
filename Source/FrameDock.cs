@@ -116,11 +116,11 @@ class DockForm:Form{
  }
  public DockForm(){
   try{using(var stream=typeof(DockForm).Assembly.GetManifestResourceStream("Window.ico"))using(var icon=new Icon(stream,32,32)){this.Icon=(Icon)icon.Clone();ShowIcon=true;}}catch(Exception ex){Note("Icon: "+ex.Message);}
-  Text="FrameDock   /   1.0";ClientSize=new Size(894,564);BackColor=bg;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
+  Text="FrameDock v1.0.0";ClientSize=new Size(894,564);BackColor=bg;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
   L(22,20,194,48,"FrameDock",20,true).ForeColor=mint;
   L(25,70,180,24,"MEDIA  TOOLS",9);
   for(int i=0;i<6;i++){int n=i;nav[i]=Btn(17,120+i*53,182,44,"    0"+(i+1)+"     "+titles[i],()=>Switch(n));nav[i].TextAlign=ContentAlignment.MiddleLeft;}
-  L(26,506,168,26,"v1.0    ·    本地处理",9);
+  L(26,506,168,26,"v1.0.0    ·    本地处理",9);
   L(217,24,1,510,"").BackColor=tile;
   heading=L(252,22,600,48,"",20,true);note=L(254,74,618,30,"");
   pick=Btn(254,120,606,105,"",Pick);pick.Font=new Font("Microsoft YaHei UI",13,FontStyle.Bold);
@@ -167,6 +167,7 @@ class DockForm:Form{
   path=p;source.Text=p;report.Clear();bar.Width=0;status.Text="准备就绪";show.Visible=false;
  }
  async void Start(){
+  if(active==null && !Components.Ensure(this))return;
   if(active!=null){active.stop=true;run.Text="正在取消…";return;}
   if(path==""){Pick();if(path=="")return;}
   var j=new Job{mode=mode,input=path,folder=dest!=""?dest:mode==0?path:Path.GetDirectoryName(path),format=a.Text.Trim(),setting=b.Text.Trim()};
@@ -186,12 +187,12 @@ class DockForm:Form{
  }
  static void Fail(Exception e){
   Note(e.ToString());
-  MessageBox.Show(e.GetType().Name+"\r\n"+e.Message+"\r\n\r\n诊断日志位置（如可写）\r\n"+log,"FrameDock 1.0");
+  MessageBox.Show(e.GetType().Name+"\r\n"+e.Message+"\r\n\r\n诊断日志位置（如可写）\r\n"+log,"FrameDock v1.0.0");
  }
  [STAThread]static void Main(){
   try{
    log=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"FrameDock-start.log");
-   Note("FrameDock 1.0    "+Environment.Version);
+   Note("FrameDock v1.0.0    "+Environment.Version);
    Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
    Application.ThreadException+=(s,e)=>Fail(e.Exception);
    StartUI();
@@ -203,11 +204,147 @@ class DockForm:Form{
   using(var form=new DockForm()){
    form.Shown+=(s,e)=>{
     Note("Window shown");
-    string bin=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"bin");
-    if(!File.Exists(Path.Combine(bin,"ffmpeg.exe"))||!File.Exists(Path.Combine(bin,"ffprobe.exe")))
-      MessageBox.Show("窗口已启动。请把新版 EXE 放在解压后的 FrameDock 文件夹内，与 bin 文件夹并排，然后重新打开。","未找到视频组件");
+    Components.Ensure(form);
    };
    Application.Run(form);
   }
+ }
+}
+
+static class Components {
+ public const string URL="https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip";
+ const string Digest="b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd";
+ static readonly string[] names={"ffmpeg.exe","ffprobe.exe","README.txt","LICENSE"};
+ static readonly string[] hashes={"ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07","df0199f606faa88e9ad192732a7c3987acfb647663534c297772e17730611a08"};
+ public static readonly string Bin=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"bin");
+ public static bool Ready(string bin){
+  return names.Take(2).All(n=>File.Exists(Path.Combine(bin,n))&&new FileInfo(Path.Combine(bin,n)).Length>0);
+ }
+ public static bool Ensure(Form owner){
+  if(Ready(Bin))return true;
+  using(var d=new SetupDialog())d.ShowDialog(owner);
+  return Ready(Bin);
+ }
+ static string Hash(string file){
+  using(var h=System.Security.Cryptography.SHA256.Create())
+  using(var f=File.OpenRead(file))return BitConverter.ToString(h.ComputeHash(f)).Replace("-","").ToLowerInvariant();
+ }
+ public static void Download(string dest,System.Threading.CancellationToken token,Action<int,string> report){
+  var r=(System.Net.HttpWebRequest)System.Net.WebRequest.Create(URL);
+  r.Timeout=30000;r.ReadWriteTimeout=45000;r.AllowAutoRedirect=false;
+  using(token.Register(r.Abort))
+  using(var response=r.GetResponse())
+  using(var src=response.GetResponseStream())
+  using(var output=File.Create(dest)){
+   byte[] buf=new byte[131072];int n;long sum=0;int prev=-1;
+   while((n=src.Read(buf,0,buf.Length))>0){
+    token.ThrowIfCancellationRequested();sum+=n;
+    if(sum>119467219)throw new IOException("下载包大小不符。请使用指定版本。");
+    output.Write(buf,0,n);
+    int pct=(int)(sum*90/119467219);
+    if(prev!=pct){report(pct,"正在下载    "+(sum/1048576.0).ToString("F1")+" / 114 MiB");prev=pct;}
+   }
+  }
+ }
+ public static void Install(string src,string bin,System.Threading.CancellationToken token,Action<int,string> report){
+  Directory.CreateDirectory(bin);
+  var tmp=Path.Combine(bin,"stage-"+Guid.NewGuid().ToString("N"));
+  Directory.CreateDirectory(tmp);
+  bool cleanup=true;
+  try{
+   report(91,"正在校验组件…");
+   if(Directory.Exists(src)){
+    foreach(var name in names){
+     var f=Path.Combine(src,name);
+     if(File.Exists(f))File.Copy(f,Path.Combine(tmp,name));
+    }
+   }else{
+    if(Hash(src)!=Digest)throw new InvalidDataException("ZIP 校验失败。请选择原版 FFmpeg 9.1 Essentials ZIP，或重新下载。");
+    using(var f=File.OpenRead(src))
+    using(var zip=new System.IO.Compression.ZipArchive(f,System.IO.Compression.ZipArchiveMode.Read)){
+     foreach(var name in names){
+      token.ThrowIfCancellationRequested();
+      var item=zip.GetEntry("ffmpeg-9.1-essentials_build/"+(name.EndsWith(".exe")?"bin/":"")+name);
+      using(var s=item.Open())using(var o=File.Create(Path.Combine(tmp,name)))s.CopyTo(o);
+     }
+    }
+   }
+   report(97,"正在核对 FFmpeg 和 FFprobe…");
+   for(int i=0;i<2;i++){
+    var p=Path.Combine(tmp,names[i]);
+    if(!File.Exists(p)||Hash(p)!=hashes[i])throw new InvalidDataException("未找到匹配的 "+names[i]+"。请选择原离线版的 bin 文件夹或指定 ZIP。");
+   }
+   token.ThrowIfCancellationRequested();
+   var moved=new System.Collections.Generic.List<string>();
+   var added=new System.Collections.Generic.List<string>();
+   try{
+    foreach(var n in names){
+     if(!File.Exists(Path.Combine(tmp,n)))continue;
+     var dest=Path.Combine(bin,n);
+     if(File.Exists(dest)){File.Move(dest,Path.Combine(tmp,n+".old"));moved.Add(n);}
+     File.Move(Path.Combine(tmp,n),dest);added.Add(n);
+    }
+   }catch{
+    cleanup=false;
+    foreach(var n in added)File.Delete(Path.Combine(bin,n));
+    foreach(var n in moved)File.Move(Path.Combine(tmp,n+".old"),Path.Combine(bin,n));
+    cleanup=true;throw;
+   }
+  }finally{if(cleanup)try{Directory.Delete(tmp,true);}catch{}}
+ }
+}
+
+class SetupDialog:Form{
+ System.Threading.CancellationTokenSource cancel;
+ Label state;
+ ProgressBar bar;
+ Button online,local,archive,skip;
+ Button Make(string title,int x,int w,Action fn){
+  var b=new Button{Text=title,FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(43,51,63),Cursor=Cursors.Hand};
+  b.FlatAppearance.BorderSize=0;b.SetBounds(x,213,w,42);b.Click+=(s,e)=>fn();Controls.Add(b);return b;
+ }
+ Label Line(string t,int y,int h){
+  var l=new Label{Text=t,AutoEllipsis=true};l.SetBounds(24,y,528,h);Controls.Add(l);return l;
+ }
+ public SetupDialog(){
+  Text="FrameDock v1.0.0   /   视频组件";StartPosition=FormStartPosition.CenterParent;
+  Font=new Font("Microsoft YaHei UI",10);FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=MinimizeBox=false;
+  ShowInTaskbar=false;BackColor=Color.FromArgb(21,24,31);ForeColor=Color.White;ClientSize=new Size(580,326);
+  var mint=Color.FromArgb(116,230,194);
+  var head=Line("首次使用，准备视频组件",19,38);head.ForeColor=mint;head.Font=new Font(Font.FontFamily,16,FontStyle.Bold);
+  Line("FrameDock 需要 FFmpeg 和 FFprobe 才能处理素材。\r\n从 www.gyan.dev 下载约 114 MiB，校验后安装到本目录的 bin。\r\n已有旧版？选择旧版 bin 文件夹即可离线导入。",64,76);
+  bar=new ProgressBar();bar.SetBounds(24,145,530,7);Controls.Add(bar);
+  state=Line("只需配置一次，素材始终在本机处理。",161,50);
+  online=Make("下载并安装",24,156,()=>Begin(null));online.BackColor=mint;online.ForeColor=BackColor;
+  local=Make("选择旧版 bin",190,134,()=>{using(var d=new FolderBrowserDialog())if(d.ShowDialog(this)==DialogResult.OK)Begin(d.SelectedPath);});
+  archive=Make("导入 ZIP",334,108,()=>{using(var d=new OpenFileDialog{Filter="FFmpeg ZIP|*.zip"})if(d.ShowDialog(this)==DialogResult.OK)Begin(d.FileName);});
+  skip=Make("稍后",452,102,()=>{if(cancel!=null)cancel.Cancel();else Close();});
+  var link=new LinkLabel{Text="下载慢？用浏览器获取 FFmpeg 9.1 压缩包",LinkColor=mint};
+  link.SetBounds(24,277,516,30);Controls.Add(link);
+  link.LinkClicked+=(s,e)=>Process.Start(new ProcessStartInfo(Components.URL){UseShellExecute=true});
+  FormClosing+=(s,e)=>{if(cancel!=null){cancel.Cancel();e.Cancel=true;}};
+ }
+ async void Begin(string source){
+  if(cancel!=null)return;
+  var c=cancel=new System.Threading.CancellationTokenSource();
+  online.Enabled=local.Enabled=archive.Enabled=false;skip.Text="取消";bar.Value=0;
+  state.Text=source==null?"正在连接 www.gyan.dev…":"正在读取本地组件…";
+  string temp=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".zip");
+  Action<int,string> report=(p,t)=>BeginInvoke((Action)(()=>{if(cancel==c){bar.Value=p;state.Text=t;}}));
+  bool done=false;
+  try{
+   await Task.Run(()=>{
+    if(source==null)Components.Download(temp,c.Token,report);
+    Components.Install(source??temp,Components.Bin,c.Token,report);
+   });
+   done=Components.Ready(Components.Bin);
+  }catch(Exception ex){
+   bar.Value=0;state.Text=c.IsCancellationRequested?"已取消，可重新选择。":"配置失败，可重试或导入本地组件。";
+   if(!c.IsCancellationRequested)MessageBox.Show(this,ex.Message+"\r\n请确认目录可写、空间充足，或改用本地导入。","组件配置未完成");
+  }finally{
+   try{File.Delete(temp);}catch{}
+   cancel=null;c.Dispose();online.Enabled=local.Enabled=archive.Enabled=true;skip.Text="稍后";
+  }
+  if(done){bar.Value=100;DialogResult=DialogResult.OK;Close();}
  }
 }

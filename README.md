@@ -1,19 +1,19 @@
 <div align="center">
   <img src="assets/icon.png" width="76" alt="FrameDock">
-  <h1>FrameDock</h1>
+  <h1>FrameDock v1.0.0</h1>
   <p>给视频剪辑师的 Windows 工具箱 · 在本地处理素材</p>
   <p>Six offline media tools for Windows editors · Chinese interface</p>
   <h3><a href="https://github.com/2717655309-hub/FrameDock/releases">↓ 下载 Windows 64 位版 · Download for Windows</a></h3>
   <p>Windows 10 / 11 x64　·　.NET Framework 4.8　·　<a href="#english">English guide</a></p>
 </div>
 
-> **下载提示**　进入 Releases 后，在 Assets 中选择 `FrameDock_1.0_Win64.zip`（约 85 MB）。如果页面显示 **No releases published**，说明安装包尚未发布。GitHub 自动生成的 Source code 压缩包只含源码。
+> **下载提示**　进入 Releases 后，在 Assets 中选择 `FrameDock_1.0.0_Win64.zip`（首次在线配置约 114 MiB，已有组件可离线导入）。如果页面显示 **No releases published**，说明安装包尚未发布。GitHub 自动生成的 Source code 压缩包只含源码。
 
-![FrameDock 1.0 实机截图，透明 MOV 合成页面，默认 24 FPS](assets/framedock.webp)
+![FrameDock v1.0.0 主界面参考（早期实机截图）截图，透明 MOV 合成页面，默认 24 FPS](assets/framedock.webp)
 
 ## 第一次使用，先合成一段透明动画
 
-1. 完整解压，在文件夹里双击 **FrameDock.exe**。请保留旁边的 `bin` 文件夹，里面有 FFmpeg 和 FFprobe。
+1. 完整解压，双击 **FrameDock.exe**。若弹出配置窗口，点击「下载并安装」，或选择旧版 bin 文件夹或原版 FFmpeg 9.1 Essentials ZIP。请保留旁边的 `bin` 文件夹，里面有 FFmpeg 和 FFprobe。
 2. 将随附的 **Sample_PNG** 文件夹拖到「透明 MOV 合成」页面。保留 **24 FPS** 和「原始尺寸」，点击「开始处理」。
 3. 点击「打开结果目录」，把 **Alpha.mov** 放在剪映中另一段视频的上方。你会看到一个移动的圆和半透明外圈，底层视频透过背景可见。整段共 48 帧，时长 2 秒。
 
@@ -36,7 +36,7 @@
 
 ## English
 
-Open [Releases](https://github.com/2717655309-hub/FrameDock/releases) and look for **FrameDock_1.0_Win64.zip** under Assets. Once available, extract the entire archive and run **FrameDock.exe**. Keep the bundled `bin` folder beside it.
+Open [Releases](https://github.com/2717655309-hub/FrameDock/releases) and look for **FrameDock_1.0.0_Win64.zip** under Assets. Once available, extract the archive, launch **FrameDock.exe** and choose the first button to download and verify FFmpeg (114 MiB), or import the earlier bundled bin folder or the original Gyan 9.1 Essentials ZIP. Keep the resulting `bin` folder beside it.
 
 Drag **Sample_PNG** into the first tool and click **开始处理** (Start). At 24 fps, the 48 images produce a two-second transparent MOV. Click **打开结果目录** (Open output folder) to find it.
 
@@ -48,7 +48,7 @@ The six tools, in sidebar order, are PNG-to-MOV with alpha, frame export, video 
 
 ```bat
 cd Source
-csc /target:winexe /platform:x64 /win32icon:Dock.ico /resource:Window.ico,Window.ico /out:..\FrameDock.exe FrameDock.cs
+csc /r:System.IO.Compression.dll /target:winexe /platform:x64 /win32icon:Dock.ico /resource:Window.ico,Window.ico /out:..\FrameDock.exe FrameDock.cs
 ```
 
 Create a `bin` folder next to the resulting executable and place Windows x64 builds of `ffmpeg.exe` and `ffprobe.exe` inside. 也可从 [Gyan 构建页](https://www.gyan.dev/ffmpeg/builds/) 获取这两个组件。
@@ -61,6 +61,6 @@ Create a `bin` folder next to the resulting executable and place Windows x64 bui
 
 ## 许可 · License
 
-FrameDock 源代码采用 [MIT License](LICENSE)。FFmpeg 和 FFprobe 是独立的第三方程序，随附构建的许可及构建信息见发行包中的 `bin/LICENSE` 和 `bin/README.txt`。
+FrameDock 源代码采用 [MIT License](LICENSE)。FFmpeg 和 FFprobe 是独立的第三方程序，首次配置下载的构建的许可及构建信息见在线配置后的 `bin/LICENSE` 和 `bin/README.txt`。
 
-FrameDock source is MIT licensed. The bundled FFmpeg and FFprobe builds are separately licensed under GPLv3.
+FrameDock source is MIT licensed. The separately downloaded FFmpeg and FFprobe builds are separately licensed under GPLv3.
