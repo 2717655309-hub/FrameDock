@@ -1,13 +1,13 @@
 <div align="center">
   <img src="assets/icon.png" width="76" alt="FrameDock">
-  <h1>FrameDock v1.0.0</h1>
+  <h1>FrameDock v1.0.1</h1>
   <p>给视频剪辑师的 Windows 工具箱 · 在本地处理素材</p>
   <p>Six offline media tools for Windows editors · Chinese interface</p>
-  <h3><a href="https://github.com/2717655309-hub/FrameDock/releases">↓ 下载 Windows 64 位版 · Download for Windows</a></h3>
+  <a href="https://github.com/2717655309-hub/FrameDock/releases/latest/download/FrameDock_1.0.1_Win64.zip">下载 Windows 64 位版 · Download for Windows</a>
   <p>Windows 10 / 11 x64　·　.NET Framework 4.8　·　<a href="#english">English guide</a></p>
 </div>
 
-> **下载提示**　进入 Releases 后，在 Assets 中选择 `FrameDock_1.0.0_Win64.zip`（首次在线配置约 114 MiB，已有组件可离线导入）。如果页面显示 **No releases published**，说明安装包尚未发布。GitHub 自动生成的 Source code 压缩包只含源码。
+> **下载提示**　进入 Releases 后，在 Assets 中选择 `FrameDock_1.0.1_Win64.zip`（首次在线配置约 114 MiB，已有组件可离线导入）。如果页面显示 **No releases published**，说明安装包尚未发布。GitHub 自动生成的 Source code 压缩包只含源码。
 
 ![FrameDock v1.0.0 主界面参考（早期实机截图）截图，透明 MOV 合成页面，默认 24 FPS](assets/framedock.webp)
 
@@ -36,7 +36,7 @@
 
 ## English
 
-Open [Releases](https://github.com/2717655309-hub/FrameDock/releases) and look for **FrameDock_1.0.0_Win64.zip** under Assets. Once available, extract the archive, launch **FrameDock.exe** and choose the first button to download and verify FFmpeg (114 MiB), or import the earlier bundled bin folder or the original Gyan 9.1 Essentials ZIP. Keep the resulting `bin` folder beside it.
+Open [Releases](https://github.com/2717655309-hub/FrameDock/releases) and look for **FrameDock_1.0.1_Win64.zip** under Assets. Once available, extract the archive, launch **FrameDock.exe** and choose the first button to download and verify FFmpeg (114 MiB), or import the earlier bundled bin folder or the original Gyan 9.1 Essentials ZIP. Keep the resulting `bin` folder beside it.
 
 Drag **Sample_PNG** into the first tool and click **开始处理** (Start). At 24 fps, the 48 images produce a two-second transparent MOV. Click **打开结果目录** (Open output folder) to find it.
 
